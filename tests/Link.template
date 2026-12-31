@@ -1,0 +1,53 @@
+class Entry {
+ static long now;static int sends, releases, finishes;static String result;
+ static class SystemClock {static long elapsedRealtime(){return now;}}
+ interface ServiceConnection {}
+ static class ComponentName {}
+ static class IBinder {boolean isBinderAlive(){return true;}}
+ interface IInterface {IBinder asBinder();}
+ interface Query extends IInterface {
+  class Stub {public static Query wrap(IBinder b){return ()->b;}}
+ }
+ static class Bridge {static Query mQueryRequest;}
+ static Bridge bridge=new Bridge();
+ static Object getStaticObjectField(Class<?> c,String n){return Bridge.mQueryRequest;}
+ static void setBooleanField(Object o,String n,boolean b){}
+ static class Intent {Intent(String s){} Intent setPackage(String s){return this;}}
+ static class Context {
+  static final int BIND_AUTO_CREATE=1;
+  boolean bindService(Intent i,Flight f,int flags){return true;}
+  void unbindService(Flight f){releases++;}
+ }
+ static Context context=new Context();
+ static String query;
+ static class Queue {
+  Runnable timeout;
+  void postDelayed(Runnable r,Object token,int ms){timeout=r;}
+  void removeCallbacksAndMessages(Object token){timeout=null;}
+ }
+ static Queue main=new Queue();
+ static void log(String s){}
+ static void done(long gen,Object obj,String msg){finishes++;result=msg;clearFlight();}
+ // INSERT
+   sent=true;sends++;
+  }
+ }
+ static int checks;
+ static void check(boolean ok){if(!ok)throw new AssertionError(checks);checks++;}
+ static Flight open(){Flight f=flight=new Flight(1,bridge);f.startLink("test");return f;}
+ public static void main(String[] args){
+  Flight a=open();check(a.bound&&sends==0);
+  Runnable timer=main.timeout;
+  a.onServiceConnected(null,new IBinder());check(sends==1);
+  a.onServiceConnected(null,new IBinder());timer.run();check(sends==1&&finishes==0);
+  a.onServiceDisconnected(null);check(result==null&&releases==1&&main.timeout==null);
+  Flight b=open();main.timeout.run();check(result!=null&&releases==2);
+  Flight c=open();b.onServiceConnected(null,new IBinder());check(flight==c&&sends==1);
+  now+=14000;c.onServiceConnected(null,new IBinder());check(sends==1&&releases==3);
+  Flight d=open();clearFlight();d.onBindingDied(null);check(releases==4&&finishes==3);
+  Bridge.mQueryRequest=Query.Stub.wrap(new IBinder());Flight e=open();
+  check(sends==2&&!e.bound&&main.timeout==null);
+  clearFlight();check(releases==4);
+  System.out.println("PASS: "+checks+" link checks");
+ }
+}

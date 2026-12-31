@@ -1,0 +1,30 @@
+class Reading {
+ static int ends;
+ static Object currentSession=new Object();
+ static boolean active=true;
+ static class Queue { void removeCallbacksAndMessages(Object key){} }
+ static Queue main=new Queue();
+ static Object getObjectField(Object obj,String field){return currentSession;}
+ static Object callMethod(Object target,String method,Object... args){
+  if(method.equals("hasSession"))return active;
+  if(method.equals("processDialogFinish"))ends++;
+  return null;
+ }
+ static void log(String s){}
+ // READING
+ public static void main(String[] args){
+  Object k=reading=new Object(),session=currentSession;
+  finishReading(new Object(),null,null,session,null);
+  if(ends!=0||reading!=k)throw new AssertionError();
+  finishReading(k,null,null,session,null);
+  finishReading(k,null,null,session,null);
+  if(ends!=1)throw new AssertionError();
+  reading=k;cancelReading();finishReading(k,null,null,session,null);
+  if(ends!=1)throw new AssertionError();
+  reading=k;currentSession=new Object();finishReading(k,null,null,session,null);
+  if(ends!=1)throw new AssertionError();
+  active=false;reading=k;finishReading(k,null,null,currentSession,null);
+  if(ends!=1)throw new AssertionError();
+  System.out.println("PASS: delayed close, duplicate, cancellation, replaced and inactive sessions");
+ }
+}

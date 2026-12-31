@@ -1,0 +1,74 @@
+class Replies {
+ static class Item {
+  String name,id,text;
+  Item(String n,String i,String t){name=n;id=i;text=t;}
+ }
+ static Object context=new Object();
+ static String current,result;
+ static class Bundle {String t;void putString(String k,String v){t=v;}} static class ResultReceiver {String value;void send(int c,Bundle b){value=b.t;}}
+ static class SystemClock {static long now=100;static long elapsedRealtime(){return now;}}
+ static class Queue{
+  Runnable task;
+  void postDelayed(Runnable r,Object t,long d){task=r;}
+  void removeCallbacks(Runnable r){if(task==r)task=null;}
+ }
+ static Queue main=new Queue();
+ static void log(String s){throw new AssertionError(s);}
+ static Object findClass(String n,ClassLoader c){return n;}
+ static Object callStaticMethod(Object c,String m,Object a){return m.equals("getInstance")?context:null;}
+ static Object callMethod(Object o,String m){
+  if(m.equals("getLastQuery"))return current;
+  Item x=(Item)o;
+  switch(m){
+   case "getDialogId":case "getPayload":return x;
+   case "getFullName":return x.name;
+   case "get":return x.id;
+   case "isPresent":return !x.id.isEmpty();
+   default:return x.text;
+  }
+ }
+ static void answer(Request r,String s){result=s;waiting=null;}
+ // INSERT
+ static void send(String engine,Item... items){receive(null,waiting,engine,items,true);}
+ static void start(){
+  current="test";main.task=null;result=null;
+  waiting=new Request(current,new ResultReceiver(),SystemClock.now+11000);
+  waiting.entered=true;
+  send("main",new Item("Template.Query","q","test"));
+ }
+ static void empty(){if(main.task!=null)throw new AssertionError();}
+ public static void main(String[] args){
+  Item a=new Item("Template.ToastStream","next","one");
+  start();send("other",a);empty();
+  start();current="other";send("main",a);
+  for(int j=0;j<3;j++){Runnable cb=main.task;main.task=null;cb.run();}
+  empty();if(result!=null)throw new AssertionError();
+  start();current=null;send("main",a);send("main",new Item("Template.ToastStream","next","two"));
+  current="test";main.task.run();main.task.run();
+  if(!"onetwo".equals(result))throw new AssertionError();
+  start();current="other";send("main",a);Runnable late=main.task;start();late.run();empty();
+  start();current=null;send("main",a);send("main",new Item("Template.Query","other","new"));
+  current="test";late=main.task;main.task=null;late.run();empty();
+  start();send("main",new Item("Template.Query","other","new"));send("main",a);empty();
+  start();send("main",a);send("main",new Item("Template.ToastStream","next","two"));
+  main.task.run();if(!"onetwo".equals(result))throw new AssertionError();
+  start();send("main",new Item("SpeechSynthesizer.Speak","q","hello"));
+  main.task.run();if(!"hello".equals(result))throw new AssertionError();
+  start();send("main",new Item("Template.ToastStream","q","abcdefghijkl"));if(!"abcdefghijkl".equals(waiting.receiver.value)||result!=null)throw new AssertionError();
+  String segment=String.join("",java.util.Collections.nCopies(40,"文"));
+  SystemClock.now+=900;send("main",new Item("Template.ToastStream","q",segment));
+  if(waiting.previews!=1)throw new AssertionError();
+  SystemClock.now+=500;send("main",new Item("Template.ToastStream","q",segment));
+  SystemClock.now+=1600;send("main",new Item("Template.ToastStream","q",segment));
+  if(waiting.previews!=2||waiting.receiver.value.length()!=92)throw new AssertionError();
+  main.task.run();if(result.length()!=132)throw new AssertionError();
+  System.out.println("PASS: two previews, no intermediate redraw while reading, full final text");
+  String full=String.join("",java.util.Collections.nCopies(400,"你好🌈"));
+  if(!fit(full,2800).endsWith("…")||fit(full,2800).getBytes(java.nio.charset.StandardCharsets.UTF_8).length>2800)throw new AssertionError();
+  start();for(int j=0;j<400;j++)send("main",new Item("Template.ToastStream","q","你好🌈"));
+  send("main",new Item("SpeechSynthesizer.Speak","q","摘要"));
+  main.task.run();if(!full.equals(result))throw new AssertionError();
+  System.out.println("PASS: native reply and long text simulation");
+ }
+}
+

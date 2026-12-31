@@ -1,0 +1,14 @@
+/bin/
+/dex/
+/testbin/
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.pk8
+*.pem
+*.p12
+*.log
+*.log.old
+.env
+local.properties

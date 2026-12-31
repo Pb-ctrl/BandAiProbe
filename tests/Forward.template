@@ -1,0 +1,48 @@
+class Forward {
+ static class ResultReceiver {int calls;void send(int code,Bundle b){calls++;}}
+ static class Bundle {void putInt(String k,int v){}void putString(String k,String v){}}
+ static class SystemClock {static long elapsedRealtime(){return 100;}}
+ static class Queue {
+  Runnable task;
+  void postDelayed(Runnable r,Object t,long d){task=r;}
+  void removeCallbacksAndMessages(Object t){task=null;}
+ }
+ static Queue main=new Queue();
+ static ThreadLocal<Request> submitting=new ThreadLocal<>();
+ static Object findClass(String name,ClassLoader cl){return name;}
+ static Object newInstance(Object c){return c;}
+ static Object getStaticObjectField(Object c,String name){return name;}
+ static String raw;
+ static int sends;
+ static boolean fail;
+ static Object callMethod(Object obj,String method,Object... args){
+  if(method.equals("setQuery"))raw=(String)args[0];
+  return raw;
+ }
+ static void callStaticMethod(Object c,String method,Object arg){
+  if(!method.equals("startServiceQuery")||!submitting.get().text.equals(arg))throw new AssertionError();
+  sends++;
+  if(fail)throw new RuntimeException();
+ }
+ static void log(String s){}
+ // FORWARD
+ public static void main(String[] args){
+  for(String text:new String[]{"七乘八","2个小时之后叫我起床","开微信","  明天天气？ ","播放音乐","关热点","任意新技能！"}){
+   ResultReceiver r=new ResultReceiver();
+   int before=sends;
+   Request a=new Request(text,r,10000);
+   runQuery(null,a);
+   if(sends!=before+1||!text.equals(raw)||submitting.get()!=null)throw new AssertionError();
+   runQuery(null,new Request(text,new ResultReceiver(),10000));
+   if(sends!=before+1)throw new AssertionError();
+   main.task.run();answer(a,"late");
+   if(sends!=before+1||r.calls!=1||waiting!=null)throw new AssertionError();
+  }
+  int before=sends;
+  runQuery(null,new Request("expired",new ResultReceiver(),50));
+  if(sends!=before)throw new AssertionError();
+  fail=true;runQuery(null,new Request("failed",new ResultReceiver(),200));
+  if(sends!=before+1||submitting.get()!=null||waiting!=null)throw new AssertionError();
+  System.out.println("PASS: native forwarding simulation");
+ }
+}

@@ -1,0 +1,31 @@
+class Card { static class SystemClock {static long elapsedRealtime(){return 1;}}
+ static class Packet {int code;Object data;}
+ static class Queue {long delay;void postDelayed(Runnable t,Object k,long d){delay=d;}void removeCallbacksAndMessages(Object k){}}
+ static Queue main=new Queue();
+ static String trace="",last="";
+ static Object getObjectField(Object o,String f){return o;}
+ static Object callMethod(Object o,String n,Object... args){
+  if(n.equals("sendAivsInstruction")){Packet p=(Packet)args[0];trace+=p.code+",";last=(String)((Packet)p.data).data;}
+  return o;
+ }
+ static void log(String s){}
+ static Class<?> findClass(String name,ClassLoader cl){return Packet.class;}
+ static Object newInstance(Class<?> cls){return new Packet();}
+ static void setIntField(Object o,String n,int v){((Packet)o).code=v;}
+ static void setObjectField(Object o,String n,Object v){((Packet)o).data=v;}
+ // INSERT
+ public static void main(String[] args){
+  showText(new Object(),"短答");
+  if(!trace.equals("256,")||main.delay!=30000)throw new AssertionError();
+  trace="";
+  showText(new Object(),String.join("", java.util.Collections.nCopies(200,"文")));
+  if(!trace.equals("256,")||main.delay!=180000)throw new AssertionError();
+  trace="";Object o=new Object();showText(o,"等待回复中");cancelReading();if(!last.equals("等待回复中"))throw new AssertionError();showText(o,"abc");showText(o,"abcdef");if(!trace.equals("256,256,256,")||!last.equals("abcdef"))throw new AssertionError();
+  System.out.println("PASS: wait and progressive native text packets");
+ }
+}
+
+
+
+
+
