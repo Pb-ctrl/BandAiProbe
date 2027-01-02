@@ -15,7 +15,7 @@ public final class Entry implements IXposedHookLoadPackage {
  static final String ROOT="com.xiaomi.fitness.aivs.";
  static void log(String s){
   try{
-   String line="1.6.3 "+(phone?"voice":"health")+" "+Journal.session+" "+generation+" "+Journal.format(s);
+   String line="1.6.10 "+(phone?"voice":"health")+" "+Journal.session+" "+generation+" "+Journal.format(s);
    android.util.Log.println(line.contains(" ERROR ")?6:line.contains(" WARN ")?5:4,"BandAiProbe",line);
    Context c=context;if(c==null)return;
    java.io.File f=new java.io.File(c.getNoBackupFilesDir(),"bandai-events.log");
@@ -32,7 +32,7 @@ public final class Entry implements IXposedHookLoadPackage {
  static boolean nativeSeen,submitted;
  static volatile long generation;
  static final class Request {
-  String pendingId="";
+  String pendingId=""; boolean directMusic;
   final java.util.ArrayList<Runnable> deferred=new java.util.ArrayList<>();
   int checks;
   int channel,previews;long lastPart;String emitted="";
@@ -47,6 +47,7 @@ public final class Entry implements IXposedHookLoadPackage {
  static void answer(Request token,String text){
   synchronized(token){
    if(waiting!=token)return;
+
    if(text!=null&&token.channel!=0&&!text.startsWith(token.emitted)){
     String same=token.buffers[token.channel].toString().trim();
     text=(same.startsWith(token.emitted)?same:token.emitted)+(text.endsWith("…")?"…":"");
@@ -101,7 +102,7 @@ public final class Entry implements IXposedHookLoadPackage {
   r.chunks.setLength(0);r.chunks.append(chosen);
  }
  static void publish(Request r){
-  if(!r.entered||r.conflict||waiting!=r)return;
+  if(!r.entered||r.conflict||waiting!=r||r.directMusic)return;
   long now=SystemClock.elapsedRealtime();
   // Each 256 packet replaces the entire text. Stop intermediate redraws
   // once there's enough text to scroll. The final reply bypasses this gate.
@@ -245,6 +246,7 @@ public final class Entry implements IXposedHookLoadPackage {
    findAndHookMethod(ui,"start",Intent.class,new XC_MethodHook(){
     protected void beforeHookedMethod(MethodHookParam p){
      Request r=waiting;if(r==null)return;
+     if(r.directMusic)return;
      Intent i=(Intent)p.args[0];
      r.entered=i!=null&&r.text.equals(i.getStringExtra("assist_query"))&&
       "com.miui.voiceassist.third_app_aidl&&com.mi.health".equals(i.getStringExtra("queryOrigin"));
@@ -326,7 +328,7 @@ public final class Entry implements IXposedHookLoadPackage {
   findAndHookMethod("mu1.e",cl,"sendAction",Bundle.class,new XC_MethodHook(){
    protected void beforeHookedMethod(MethodHookParam p){
     Bundle b=(Bundle)p.args[0];
-    if(b==null||!ACTION.equals(b.getString("action")))return;
+    if(b==null||!PlayPolicy.accepts(ACTION,b.getString("action"),b.getString("query")))return;
     p.setResult(new Bundle());
     try{
      if(Binder.getCallingUid()!=context.getPackageManager().getPackageUid("com.mi.health",0))return;
@@ -337,7 +339,10 @@ public final class Entry implements IXposedHookLoadPackage {
      android.telecom.TelecomManager tm=context.getSystemService(android.telecom.TelecomManager.class);
      if(tm!=null&&context.checkSelfPermission("android.permission.READ_PHONE_STATE")==0&&tm.isInCall()){report(r,"通话中，未提交");return;}
      long deadline=b.getLong("deadline",SystemClock.elapsedRealtime()+13000);
-     main.post(()->runQuery(cl,new Request(text,r,deadline)));
+     main.post(()->{
+      Request request=new Request(text,r,deadline);
+      if(!MusicResume.direct(request))runQuery(cl,request);
+     });
      Bundle ack=new Bundle();ack.putBoolean("accepted",true);p.setResult(ack);
     }catch(Throwable e){log("accept-error "+e.getClass().getSimpleName());}
    }
@@ -530,7 +535,7 @@ public final class Entry implements IXposedHookLoadPackage {
   void send(Object remote,String text){
    if(remote==null||SystemClock.elapsedRealtime()-start>=13000){fail();return;}
    pending=null;
-  Bundle b=new Bundle();b.putString("action",ACTION);b.putString("query",text);
+  Bundle b=new Bundle();b.putString("action",PlayPolicy.route(ACTION,text));b.putString("query",text);
   ResultReceiver local=new ResultReceiver(main){
    protected void onReceiveResult(int code,Bundle data){
     if(code==3){if(data!=null)progress(Flight.this,data.getString("part"));return;}

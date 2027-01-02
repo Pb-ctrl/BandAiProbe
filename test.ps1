@@ -46,3 +46,10 @@ if($LASTEXITCODE){throw 'card compile failed'}
 java -cp testbin Card
 if($LASTEXITCODE){throw 'card test failed'}
 
+
+javac --release 8 -encoding UTF-8 -d testbin src/PlayPolicy.java src/Journal.java tests/MusicTest.java LogTest.java
+if($LASTEXITCODE){throw 'music compile failed'}
+java -cp testbin local.band.xiaoaitest.MusicTest
+if($LASTEXITCODE){throw 'music policy failed'}
+java -cp testbin local.band.xiaoaitest.LogTest testbin
+if($LASTEXITCODE){throw 'journal failed'}

@@ -1,14 +1,14 @@
 # BandAiProbe · 手环小爱联调
 
-**[下载 v1.6.3 安装包 ZIP](https://github.com/Pb-ctrl/BandAiProbe/releases/download/v1.6.3/BandAiProbe-1.6.3-Install.zip)** · [单独下载 APK](https://github.com/Pb-ctrl/BandAiProbe/releases/download/v1.6.3/BandAiProbe-1.6.3.apk) · [发布说明与校验值](https://github.com/Pb-ctrl/BandAiProbe/releases/tag/v1.6.3) · [MIT 许可证](LICENSE)
+[下载 1.6.10 APK](https://github.com/Pb-ctrl/DefaultAppPlus/releases/download/v0.5.22/BandAiProbe-1.6.10.apk) · [四件套与校验值](https://github.com/Pb-ctrl/DefaultAppPlus/releases/tag/v0.5.22) · [MIT 许可证](LICENSE)
 
-> **快速安装**　下载 BandAiProbe-1.6.3-Install.zip，解压后按「先读我-安装说明.txt」在手机上安装 APK，并在 LSPosed 中启用模块。包内含签名 APK、中文说明、SHA-256 校验文件和 MIT 许可证。无需编译。GitHub 自动生成的 Source code (zip) 仅供查看源码。
+> 安装到手机，在 LSPosed 勾选小米运动健康和超级小爱，然后重启两个宿主。配合默认应用增强 0.5.22 和 KA Music Build 11，可测试耳机断连后的首次外放。
 
 在小米手环 9 上点一下小爱图标，说出问题，让手机上的超级小爱处理，再在手环原生小爱页面阅读回答。
 
 这是一个运行在 Android 手机上的 LSPosed 实验模块。手环继续使用原生收音和语音识别，模块把**最终识别文字**交给手机超级小爱，回答生成时逐步更新手环正文。无需替换表盘固件，也无需另装手环快应用。
 
-> **当前源码版本为 1.6.3。** 需要手动打开手环小爱。抬腕后直接喊“小爱同学”唤醒、离线关键词识别和后台监听尚未实现。
+> **当前源码版本为 1.6.10。** 需要手动打开手环小爱。抬腕后直接喊“小爱同学”唤醒、离线关键词识别和后台监听尚未实现。
 
 ## 使用体验
 
@@ -35,8 +35,8 @@
 ## 安装与验证
 
 1. 先确认手环已通过小米运动健康连接手机，原生小爱已授权，手机超级小爱本身可正常使用。
-2. 解压安装包，点开 BandAiProbe-1.6.3.apk 安装到手机。也可直接下载 APK 或自行构建。使用自己的签名时，无法直接覆盖其他签名的同包名安装包。
-3. 在 LSPosed 中启用「手环小爱联调 1.6.3」，作用域只选择**小米运动健康**和**超级小爱**。找不到超级小爱时检查系统应用显示选项。
+2. 点开 BandAiProbe-1.6.10.apk 安装到手机。也可直接下载 APK 或自行构建。使用自己的签名时，无法直接覆盖其他签名的同包名安装包。
+3. 在 LSPosed 中启用「手环小爱联调 1.6.10」，作用域只选择**小米运动健康**和**超级小爱**。找不到超级小爱时检查系统应用显示选项。
 4. 重新启动这两个应用的进程，等待手环重新连接。也可以重启手机。
 5. 保持手机息屏，先问“七乘以八等于多少”。确认手环出现「【手机答案】56」，再试长回答。
 
@@ -54,7 +54,7 @@
 
 ## 从源码构建
 
-Windows、PowerShell 7、JDK 17、Android SDK Platform 35、Build Tools 37.0.0，以及包含 `de.robv.android.xposed` 接口的 Xposed API JAR。请自行准备签名密钥库，使用构建工具可非交互读取的签名配置。仓库不包含密钥、SDK 或第三方应用安装包。
+Windows、PowerShell 7、JDK 17、Android SDK Platform 35、Build Tools 37.0.0，以及包含 `de.robv.android.xposed` 接口的 [Xposed API 82 JAR](https://api.xposed.info/repo/de/robv/android/xposed/api/82/api-82.jar)。请自行准备签名密钥库，使用构建工具可非交互读取的签名配置。仓库不包含密钥、SDK 或第三方应用安装包。
 
 在仓库根目录执行，按实际位置替换示例路径。构建脚本通过进程环境变量 `BAND_PASS` 读取密钥库密码。
 
@@ -93,3 +93,7 @@ java -cp testbin local.band.xiaoaitest.LogTest testbin
 - [Journal.java](src/Journal.java) 负责事件筛选、异步写入和日志轮换。
 - [AndroidManifest.xml](src/AndroidManifest.xml) 和 [xposed_init](src/assets/xposed_init) 声明模块及入口。
 - [测试模板](tests/)、[测试脚本](test.ps1) 和 [日志测试](LogTest.java) 用于本地回归检查。
+
+## 音乐联调
+
+构建产物位于仓库根目录 BandAiProbe.apk。[MusicResume.java](src/MusicResume.java) 与 [PlayPolicy.java](src/PlayPolicy.java) 处理播放恢复和判断。先确认手机播放器可手动播放，再用手环播放、耳机暂停。耳机入盒断开后用手环发一次播放指令，确认持续外放。结果未知时请先确认实际出声，避免重复指令。
